@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#4C1D95">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Sistema de controle de pagamentos do Tabajara Master">
+  <title>Tabajara Master</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React e React DOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Babel para transformar JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    
+    input, textarea {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    
+    * {
+      -webkit-overflow-scrolling: touch;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Ícones SVG inline para funcionar offline
+    const Calendar = () => (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+    );
+
+    const Check = () => (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+      </svg>
+    );
+
+    const X = () => (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    );
+
+    const Plus = () => (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+      </svg>
+    );
+
+    const Trash2 = () => (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+    );
+
+    const TrendingUp = () => (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+      </svg>
+    );
+
+    const Bell = () => (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+      </svg>
+    );
+
+    const Download = () => (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+      </svg>
+    );
+
+    const PlusCircle = () => (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    );
+
+    const PaymentTracker2026 = () => {
+      const [pessoas, setPessoas] = useState([]);
+      const [novaPessoa, setNovaPessoa] = useState('');
+      const [pagamentos, setPagamentos] = useState({});
+      const [mostrarConcluidos, setMostrarConcluidos] = useState(true);
+      const [valorPadrao, setValorPadrao] = useState(50);
+      const [notificacoes, setNotificacoes] = useState(true);
+      const [aba, setAba] = useState('pagamentos');
+      const [buscaSabados, setBuscaSabados] = useState({});
+      const [despesas, setDespesas] = useState({});
+      const [modalDespesa, setModalDespesa] = useState(null);
+      const [novaDespesa, setNovaDespesa] = useState({ descricao: '', valor: '' });
+      const [telefoneNotificacao, setTelefoneNotificacao] = useState('');
+      const [telefones, setTelefones] = useState([]);
+      const [novoTelefone, setNovoTelefone] = useState('');
+
+      const gerarSabados2026 = () => {
+        const sabados = [];
+        const ano = 2026;
+        
+        for (let mes = 0; mes < 12; mes++) {
+          const diasNoMes = new Date(ano, mes + 1, 0).getDate();
+          
+          for (let dia = 1; dia <= diasNoMes; dia++) {
+            const data = new Date(ano, mes, dia);
+            if (data.getDay() === 6) {
+              sabados.push({
+                data: data,
+                formatada: data.toLocaleDateString('pt-BR', { 
+                  day: '2-digit', 
+                  month: 'long',
+                  year: 'numeric'
+                }),
+                dataISO: data.toISOString().split('T')[0]
+              });
+            }
+          }
+        }
+        return sabados;
+      };
+
+      const sabados = gerarSabados2026();
+
+      useEffect(() => {
+        const storedPessoas = JSON.parse(localStorage.getItem('pessoas') || '[]');
+        const storedPagamentos = JSON.parse(localStorage.getItem('pagamentos') || '{}');
+        const storedValor = localStorage.getItem('valorPadrao');
+        const storedNotif = localStorage.getItem('notificacoes');
+        const storedDespesas = JSON.parse(localStorage.getItem('despesas') || '{}');
+        const storedTelefone = localStorage.getItem('telefoneNotificacao');
+        const storedTelefones = JSON.parse(localStorage.getItem('telefones') || '[]');
+        
+        setPessoas(storedPessoas);
+        setPagamentos(storedPagamentos);
+        setDespesas(storedDespesas);
+        if (storedValor) setValorPadrao(Number(storedValor));
+        if (storedNotif !== null) setNotificacoes(storedNotif === 'true');
+        if (storedTelefone) setTelefoneNotificacao(storedTelefone);
+        setTelefones(storedTelefones);
+      }, []);
+
+      useEffect(() => {
+        localStorage.setItem('pessoas', JSON.stringify(pessoas));
+      }, [pessoas]);
+
+      useEffect(() => {
+        localStorage.setItem('pagamentos', JSON.stringify(pagamentos));
+      }, [pagamentos]);
+
+      useEffect(() => {
+        localStorage.setItem('despesas', JSON.stringify(despesas));
+      }, [despesas]);
+
+      useEffect(() => {
+        localStorage.setItem('valorPadrao', valorPadrao.toString());
+      }, [valorPadrao]);
+
+      useEffect(() => {
+        localStorage.setItem('notificacoes', notificacoes.toString());
+      }, [notificacoes]);
+
+      useEffect(() => {
+        localStorage.setItem('telefoneNotificacao', telefoneNotificacao);
+      }, [telefoneNotificacao]);
+
+      useEffect(() => {
+        localStorage.setItem('telefones', JSON.stringify(telefones));
+      }, [telefones]);
+
+      const adicionarTelefone = () => {
+        if (!novoTelefone.trim()) {
+          alert('Digite um número de telefone');
+          return;
+        }
+        
+        const telefoneFormatado = novoTelefone.replace(/\D/g, '');
+        if (telefoneFormatado.length < 10) {
+          alert('Número de telefone inválido. Use o formato: 5591999887766');
+          return;
+        }
+
+        if (telefones.some(t => t.numero === telefoneFormatado)) {
+          alert('Este telefone já está cadastrado');
+          return;
+        }
+
+        setTelefones([...telefones, { 
+          id: Date.now(), 
+          numero: telefoneFormatado,
+          nome: novoTelefone
+        }]);
+        setNovoTelefone('');
+      };
+
+      const removerTelefone = (id) => {
+        setTelefones(telefones.filter(t => t.id !== id));
+      };
+
+      const enviarNotificacaoWhatsApp = (data, pendentes) => {
+        if (!telefoneNotificacao) {
+          alert('Configure um número de telefone nas configurações para receber notificações via WhatsApp');
+          return;
+        }
+
+        const mensagem = `🏆 *TABAJARA FUTEBOL MASTER*\n\n⚠️ *LEMBRETE DE PAGAMENTO*\n\nData: ${data}\n\nPessoas com pagamento pendente (${pendentes.length}):\n${pendentes.map((p, i) => `${i + 1}. ${p}`).join('\n')}\n\n💰 Valor: R$ ${valorPadrao.toFixed(2)}\n\nPor favor, regularize seu pagamento! ⚽`;
+        
+        const telefone = telefoneNotificacao.replace(/\D/g, '');
+        const url = `https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`;
+        
+        window.open(url, '_blank');
+      };
+
+      const enviarNotificacaoSabado = (dataFormatada) => {
+        if (telefones.length === 0) {
+          alert('Adicione pelo menos um telefone nas configurações');
+          return;
+        }
+
+        const status = obterStatusSabado(dataFormatada);
+        const pendentes = pessoas.filter(p => !pagamentos[dataFormatada]?.[p]);
+        const pagos = pessoas.filter(p => pagamentos[dataFormatada]?.[p]);
+
+        let mensagem = `🏆 *TABAJARA FUTEBOL MASTER*\n⚽ _Álvaro Adolfo - Desde 2008_\n\n`;
+        mensagem += `📅 *${dataFormatada}*\n\n`;
+        
+        if (pendentes.length > 0) {
+          mensagem += `❌ *NÃO PAGARAM (${pendentes.length}):*\n`;
+          mensagem += pendentes.map((p, i) => `${i + 1}. ${p}`).join('\n');
+          mensagem += `\n\n💰 Valor: R$ ${valorPadrao.toFixed(2)}\n`;
+        }
+        
+        if (pagos.length > 0) {
+          mensagem += `\n✅ *PAGARAM (${pagos.length}):*\n`;
+          mensagem += pagos.map((p, i) => `${i + 1}. ${p}`).join('\n');
+        }
+
+        if (pendentes.length === 0) {
+          mensagem += `\n✅ *Todos os pagamentos em dia!* 🎉`;
+        }
+
+        // Enviar para todos os telefones cadastrados
+        telefones.forEach((tel, index) => {
+          setTimeout(() => {
+            const url = `https://wa.me/${tel.numero}?text=${encodeURIComponent(mensagem)}`;
+            window.open(url, '_blank');
+          }, index * 500); // Delay de 500ms entre cada abertura
+        });
+        
+        alert(`Abrindo WhatsApp para ${telefones.length} contato(s)...`);
+      };
+
+      const adicionarPessoa = () => {
+        if (novaPessoa.trim()) {
+          setPessoas([...pessoas, novaPessoa.trim()]);
+          setNovaPessoa('');
+        }
+      };
+
+      const removerPessoa = (index) => {
+        const pessoaRemovida = pessoas[index];
+        setPessoas(pessoas.filter((_, i) => i !== index));
+        
+        const novosPagamentos = { ...pagamentos };
+        Object.keys(novosPagamentos).forEach(key => {
+          if (novosPagamentos[key][pessoaRemovida]) {
+            delete novosPagamentos[key][pessoaRemovida];
+          }
+        });
+        setPagamentos(novosPagamentos);
+      };
+
+      const togglePagamento = (dataFormatada, pessoa) => {
+        setPagamentos(prev => {
+          const novo = { ...prev };
+          if (!novo[dataFormatada]) {
+            novo[dataFormatada] = {};
+          }
+          novo[dataFormatada][pessoa] = !novo[dataFormatada][pessoa];
+          return novo;
+        });
+      };
+
+      const filtrarPessoasPorBusca = (dataFormatada) => {
+        const termoBusca = buscaSabados[dataFormatada] || '';
+        if (!termoBusca.trim()) return pessoas;
+        
+        return pessoas.filter(pessoa => 
+          pessoa.toLowerCase().includes(termoBusca.toLowerCase())
+        );
+      };
+
+      const atualizarBusca = (dataFormatada, termo) => {
+        setBuscaSabados(prev => ({
+          ...prev,
+          [dataFormatada]: termo
+        }));
+      };
+
+      const adicionarDespesa = (dataFormatada) => {
+        if (!novaDespesa.descricao.trim() || !novaDespesa.valor || Number(novaDespesa.valor) <= 0) {
+          alert('Por favor, preencha a descrição e o valor da despesa');
+          return;
+        }
+
+        setDespesas(prev => ({
+          ...prev,
+          [dataFormatada]: [...(prev[dataFormatada] || []), {
+            id: Date.now(),
+            descricao: novaDespesa.descricao.trim(),
+            valor: Number(novaDespesa.valor)
+          }]
+        }));
+
+        setNovaDespesa({ descricao: '', valor: '' });
+      };
+
+      const removerDespesa = (dataFormatada, despesaId) => {
+        setDespesas(prev => ({
+          ...prev,
+          [dataFormatada]: (prev[dataFormatada] || []).filter(d => d.id !== despesaId)
+        }));
+      };
+
+      const calcularFinancas = (dataFormatada) => {
+        const status = obterStatusSabado(dataFormatada);
+        const receita = status.pagos * valorPadrao;
+        const despesasSabado = despesas[dataFormatada] || [];
+        const totalDespesas = despesasSabado.reduce((sum, d) => sum + d.valor, 0);
+        const saldo = receita - totalDespesas;
+
+        return { receita, totalDespesas, saldo, despesasSabado };
+      };
+
+      const obterStatusSabado = (dataFormatada) => {
+        if (!pagamentos[dataFormatada]) return { total: 0, pagos: 0 };
+        const pagos = Object.values(pagamentos[dataFormatada]).filter(Boolean).length;
+        return { total: pessoas.length, pagos };
+      };
+
+      const calcularRelatorio = () => {
+        const relatorio = {};
+        
+        pessoas.forEach(pessoa => {
+          relatorio[pessoa] = {
+            pagos: 0,
+            pendentes: 0,
+            totalPago: 0,
+            totalPendente: 0
+          };
+        });
+
+        sabados.forEach(sabado => {
+          pessoas.forEach(pessoa => {
+            const isPago = pagamentos[sabado.formatada]?.[pessoa];
+            if (isPago) {
+              relatorio[pessoa].pagos++;
+              relatorio[pessoa].totalPago += valorPadrao;
+            } else {
+              relatorio[pessoa].pendentes++;
+              relatorio[pessoa].totalPendente += valorPadrao;
+            }
+          });
+        });
+
+        return relatorio;
+      };
+
+      const exportarRelatorio = () => {
+        const relatorio = calcularRelatorio();
+        let texto = `RELATÓRIO DE PAGAMENTOS 2026\n`;
+        texto += `Gerado em: ${new Date().toLocaleString('pt-BR')}\n`;
+        texto += `Valor por pagamento: R$ ${valorPadrao.toFixed(2)}\n\n`;
+        texto += `Total de sábados: ${sabados.length}\n\n`;
+        texto += `================================\n\n`;
+
+        pessoas.forEach(pessoa => {
+          const r = relatorio[pessoa];
+          texto += `${pessoa.toUpperCase()}\n`;
+          texto += `Pagamentos realizados: ${r.pagos} (R$ ${r.totalPago.toFixed(2)})\n`;
+          texto += `Pagamentos pendentes: ${r.pendentes} (R$ ${r.totalPendente.toFixed(2)})\n`;
+          texto += `Taxa de conclusão: ${((r.pagos / sabados.length) * 100).toFixed(1)}%\n\n`;
+        });
+
+        const blob = new Blob([texto], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `relatorio-pagamentos-2026.txt`;
+        a.click();
+      };
+
+      const sabadosFiltrados = mostrarConcluidos 
+        ? sabados 
+        : sabados.filter(sabado => {
+            const status = obterStatusSabado(sabado.formatada);
+            return status.pagos < status.total || status.total === 0;
+          });
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 pb-20">
+          <div className="bg-gradient-to-r from-purple-900 via-purple-800 to-purple-900 shadow-lg sticky top-0 z-10 border-b-4 border-yellow-400">
+            <div className="max-w-4xl mx-auto p-4">
+              <div className="flex items-center justify-center">
+                <div className="text-center">
+                  <h1 className="text-2xl md:text-3xl font-bold text-yellow-400 tracking-wide">TABAJARA</h1>
+                  <h2 className="text-xl md:text-2xl font-bold text-yellow-400 tracking-wide">FUTEBOL MASTER</h2>
+                  <p className="text-xs text-yellow-200 font-medium mt-1">Álvaro Adolfo - 2026</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-4xl mx-auto p-4">
+            <div className="bg-white rounded-lg shadow-lg mb-4 p-2 flex gap-2">
+              <button
+                onClick={() => setAba('pagamentos')}
+                className={`flex-1 py-3 px-4 rounded-lg transition flex items-center justify-center gap-2 ${
+                  aba === 'pagamentos' 
+                    ? 'bg-indigo-600 text-white' 
+                    : 'bg-gray-100 text-gray-700'
+                }`}
+              >
+                <Check />
+                Pagamentos
+              </button>
+              <button
+                onClick={() => setAba('relatorio')}
+                className={`flex-1 py-3 px-4 rounded-lg transition flex items-center justify-center gap-2 ${
+                  aba === 'relatorio' 
+                    ? 'bg-indigo-600 text-white' 
+                    : 'bg-gray-100 text-gray-700'
+                }`}
+              >
+                <TrendingUp />
+                Relatório
+              </button>
+              <button
+                onClick={() => setAba('config')}
+                className={`flex-1 py-3 px-4 rounded-lg transition flex items-center justify-center gap-2 ${
+                  aba === 'config' 
+                    ? 'bg-indigo-600 text-white' 
+                    : 'bg-gray-100 text-gray-700'
+                }`}
+              >
+                <Bell />
+                Config
+              </button>
+            </div>
+
+            {aba === 'pagamentos' && (
+              <>
+                <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+                  <div className="flex gap-2 mb-4">
+                    <input
+                      type="text"
+                      value={novaPessoa}
+                      onChange={(e) => setNovaPessoa(e.target.value)}
+                      onKeyPress={(e) => e.key === 'Enter' && adicionarPessoa()}
+                      placeholder="Nome da pessoa..."
+                      className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                    <button
+                      onClick={adicionarPessoa}
+                      className="bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 transition flex items-center gap-2"
+                    >
+                      <Plus />
+                      Add
+                    </button>
+                  </div>
+
+                  {pessoas.length > 0 && (
+                    <div className="space-y-2">
+                      <h3 className="font-semibold text-gray-700 mb-2">Pessoas:</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {pessoas.map((pessoa, index) => (
+                          <div
+                            key={index}
+                            className="bg-indigo-50 px-4 py-2 rounded-full flex items-center gap-2"
+                          >
+                            <span className="text-indigo-700 font-medium">{pessoa}</span>
+                            <button
+                              onClick={() => removerPessoa(index)}
+                              className="text-red-500"
+                            >
+                              <Trash2 />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mt-4 flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="mostrarConcluidos"
+                      checked={mostrarConcluidos}
+                      onChange={(e) => setMostrarConcluidos(e.target.checked)}
+                      className="w-4 h-4"
+                    />
+                    <label htmlFor="mostrarConcluidos" className="text-gray-700">
+                      Mostrar sábados já pagos
+                    </label>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  {sabadosFiltrados.map((sabado, index) => {
+                    const status = obterStatusSabado(sabado.formatada);
+                    const pessoasFiltradas = filtrarPessoasPorBusca(sabado.formatada);
+                    const termoBusca = buscaSabados[sabado.formatada] || '';
+                    const financas = calcularFinancas(sabado.formatada);
+
+                    return (
+                      <div key={index} className="bg-white rounded-lg shadow-lg p-5">
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex items-center gap-3">
+                            <Calendar />
+                            <h3 className="text-lg font-semibold text-gray-800 capitalize">
+                              {sabado.formatada}
+                            </h3>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-sm font-medium">
+                              <span className="text-gray-600">
+                                {status.pagos}/{status.total}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mb-4 grid grid-cols-3 gap-2 text-sm">
+                          <div className="bg-green-50 p-2 rounded-lg text-center">
+                            <p className="text-xs text-green-600 font-medium">Receita</p>
+                            <p className="text-base font-bold text-green-700">R$ {financas.receita.toFixed(2)}</p>
+                          </div>
+                          <div className="bg-red-50 p-2 rounded-lg text-center">
+                            <p className="text-xs text-red-600 font-medium">Despesas</p>
+                            <p className="text-base font-bold text-red-700">R$ {financas.totalDespesas.toFixed(2)}</p>
+                          </div>
+                          <div className={`p-2 rounded-lg text-center ${
+                            financas.saldo >= 0 ? 'bg-blue-50' : 'bg-orange-50'
+                          }`}>
+                            <p className={`text-xs font-medium ${
+                              financas.saldo >= 0 ? 'text-blue-600' : 'text-orange-600'
+                            }`}>Saldo</p>
+                            <p className={`text-base font-bold ${
+                              financas.saldo >= 0 ? 'text-blue-700' : 'text-orange-700'
+                            }`}>R$ {financas.saldo.toFixed(2)}</p>
+                          </div>
+                        </div>
+
+                        <div className="mb-4">
+                          <input
+                            type="text"
+                            value={termoBusca}
+                            onChange={(e) => atualizarBusca(sabado.formatada, e.target.value)}
+                            placeholder="🔍 Buscar pessoa..."
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
+                          {pessoas.map((pessoa, pIndex) => {
+                            const isPago = pagamentos[sabado.formatada]?.[pessoa];
+                            const corresponde = pessoasFiltradas.includes(pessoa);
+                            const classeOpacidade = termoBusca && !corresponde ? 'opacity-30' : 'opacity-100';
+                            
+                            return (
+                              <button
+                                key={pIndex}
+                                onClick={() => togglePagamento(sabado.formatada, pessoa)}
+                                className={`p-3 rounded-lg border-2 transition flex items-center justify-between ${classeOpacidade} ${
+                                  isPago
+                                    ? 'bg-green-50 border-green-500 text-green-700'
+                                    : 'bg-gray-50 border-gray-300 text-gray-700'
+                                }`}
+                              >
+                                <span className="font-medium text-sm">{pessoa}</span>
+                                {isPago ? <Check /> : <X />}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <button
+                          onClick={() => setModalDespesa(sabado.formatada)}
+                          className="w-full bg-purple-600 text-white py-3 px-4 rounded-lg transition flex items-center justify-center gap-2 mb-2"
+                        >
+                          <PlusCircle />
+                          Despesas ({financas.despesasSabado.length})
+                        </button>
+
+                        {telefones.length > 0 && (
+                          <button
+                            onClick={() => enviarNotificacaoSabado(sabado.formatada)}
+                            className="w-full bg-green-600 text-white py-3 px-4 rounded-lg transition flex items-center justify-center gap-2"
+                          >
+                            <span className="text-xl">📱</span>
+                            Enviar para {telefones.length} Contato(s)
+                          </button>
+                        )}
+
+                        {financas.despesasSabado.length > 0 && (
+                          <div className="bg-gray-50 rounded-lg p-3 mt-3">
+                            <p className="text-xs font-semibold text-gray-600 mb-2">Últimas despesas:</p>
+                            <div className="space-y-1">
+                              {financas.despesasSabado.slice(-3).map(despesa => (
+                                <div key={despesa.id} className="flex justify-between text-xs text-gray-700">
+                                  <span className="truncate mr-2">{despesa.descricao}</span>
+                                  <span className="font-semibold text-red-600">R$ {despesa.valor.toFixed(2)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {aba === 'relatorio' && (
+              <div className="space-y-4">
+                <div className="bg-white rounded-lg shadow-lg p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-2xl font-bold text-gray-800">Relatório</h2>
+                    <button
+                      onClick={exportarRelatorio}
+                      className="bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center gap-2"
+                    >
+                      <Download />
+                      Exportar
+                    </button>
+                  </div>
+
+                  {pessoas.length === 0 ? (
+                    <p className="text-gray-500 text-center py-8">
+                      Adicione pessoas para ver o relatório
+                    </p>
+                  ) : (
+                    <div className="space-y-4">
+                      {pessoas.map(pessoa => {
+                        const relatorio = calcularRelatorio();
+                        const r = relatorio[pessoa];
+                        const percentual = (r.pagos / sabados.length) * 100;
+
+                        return (
+                          <div key={pessoa} className="border border-gray-200 rounded-lg p-4">
+                            <div className="flex items-center justify-between mb-3">
+                              <h3 className="text-lg font-semibold text-gray-800">{pessoa}</h3>
+                              <span className="text-2xl font-bold text-indigo-600">
+                                {percentual.toFixed(1)}%
+                              </span>
+                            </div>
+
+                            <div className="w-full bg-gray-200 rounded-full h-3 mb-4">
+                              <div
+                                className="bg-indigo-600 h-3 rounded-full transition-all"
+                                style={{ width: `${percentual}%` }}
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                              <div className="bg-red-50 p-3 rounded-lg">
+                                <p className="text-red-600 font-medium">Pendentes</p>
+                                <p className="text-2xl font-bold text-red-700">{r.pendentes}</p>
+                                <p className="text-red-600">R$ {r.totalPendente.toFixed(2)}</p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {pessoas.length > 0 && (
+                  <div className="bg-white rounded-lg shadow-lg p-6">
+                    <h3 className="text-xl font-bold text-gray-800 mb-4">Resumo Geral</h3>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-blue-50 p-4 rounded-lg">
+                        <p className="text-blue-600 font-medium mb-1">Total Arrecadado</p>
+                        <p className="text-2xl font-bold text-blue-700">
+                          R$ {Object.values(calcularRelatorio()).reduce((sum, r) => sum + r.totalPago, 0).toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="bg-orange-50 p-4 rounded-lg">
+                        <p className="text-orange-600 font-medium mb-1">Total Pendente</p>
+                        <p className="text-2xl font-bold text-orange-700">
+                          R$ {Object.values(calcularRelatorio()).reduce((sum, r) => sum + r.totalPendente, 0).toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {aba === 'config' && (
+              <div className="bg-white rounded-lg shadow-lg p-6">
+                <h2 className="text-2xl font-bold text-gray-800 mb-6">Configurações</h2>
+
+                <div className="space-y-6">
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-2">
+                      Valor padrão por pagamento (R$)
+                    </label>
+                    <input
+                      type="number"
+                      value={valorPadrao}
+                      onChange={(e) => setValorPadrao(Number(e.target.value))}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      min="0"
+                      step="0.01"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-2">
+                      📱 Telefones para WhatsApp
+                    </label>
+                    
+                    <div className="flex gap-2 mb-3">
+                      <input
+                        type="tel"
+                        value={novoTelefone}
+                        onChange={(e) => setNovoTelefone(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && adicionarTelefone()}
+                        placeholder="Ex: 5591999887766"
+                        className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                      />
+                      <button
+                        onClick={adicionarTelefone}
+                        className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition flex items-center gap-2"
+                      >
+                        <Plus />
+                        Add
+                      </button>
+                    </div>
+                    
+                    <p className="text-xs text-gray-500 mb-3">
+                      Formato: código do país + DDD + número (ex: 5591999887766)
+                    </p>
+
+                    {telefones.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-sm font-semibold text-gray-700">Contatos cadastrados ({telefones.length}):</p>
+                        <div className="space-y-2 max-h-40 overflow-y-auto">
+                          {telefones.map((tel) => (
+                            <div
+                              key={tel.id}
+                              className="bg-green-50 px-4 py-2 rounded-lg flex items-center justify-between"
+                            >
+                              <span className="text-green-700 font-medium">{tel.numero}</span>
+                              <button
+                                onClick={() => removerTelefone(tel.id)}
+                                className="text-red-500"
+                              >
+                                <Trash2 />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-4 border-t border-gray-200">
+                    <p className="text-sm text-gray-600">
+                      <strong>Total de sábados em 2026:</strong> {sabados.length}
+                    </p>
+                    <p className="text-sm text-gray-600 mt-1">
+                      <strong>Pessoas cadastradas:</strong> {pessoas.length}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {modalDespesa && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+              <div className="bg-white rounded-lg shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                <div className="sticky top-0 bg-purple-600 text-white p-4 rounded-t-lg">
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-xl font-bold">Despesas - {modalDespesa}</h3>
+                    <button
+                      onClick={() => {
+                        setModalDespesa(null);
+                        setNovaDespesa({ descricao: '', valor: '' });
+                      }}
+                      className="text-white text-3xl leading-none"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-6">
+                  <div className="mb-6 bg-gray-50 p-4 rounded-lg">
+                    <h4 className="font-semibold text-gray-700 mb-3">Adicionar Nova Despesa</h4>
+                    <div className="space-y-3">
+                      <input
+                        type="text"
+                        value={novaDespesa.descricao}
+                        onChange={(e) => setNovaDespesa({...novaDespesa, descricao: e.target.value})}
+                        placeholder="Descrição (ex: Aluguel, Material)"
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      />
+                      <input
+                        type="number"
+                        value={novaDespesa.valor}
+                        onChange={(e) => setNovaDespesa({...novaDespesa, valor: e.target.value})}
+                        placeholder="Valor (R$)"
+                        step="0.01"
+                        min="0"
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      />
+                      <button
+                        onClick={() => adicionarDespesa(modalDespesa)}
+                        className="w-full bg-purple-600 text-white py-3 px-4 rounded-lg transition flex items-center justify-center gap-2"
+                      >
+                        <Plus />
+                        Adicionar Despesa
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h4 className="font-semibold text-gray-700 mb-3">Despesas Registradas</h4>
+                    {(despesas[modalDespesa] || []).length === 0 ? (
+                      <p className="text-gray-500 text-center py-8">Nenhuma despesa registrada</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {(despesas[modalDespesa] || []).map(despesa => (
+                          <div key={despesa.id} className="flex items-center justify-between bg-white border border-gray-200 p-3 rounded-lg">
+                            <div className="flex-1">
+                              <p className="font-medium text-gray-800">{despesa.descricao}</p>
+                              <p className="text-sm text-red-600 font-bold">R$ {despesa.valor.toFixed(2)}</p>
+                            </div>
+                            <button
+                              onClick={() => removerDespesa(modalDespesa, despesa.id)}
+                              className="text-red-500 p-2"
+                            >
+                              <Trash2 />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-6 pt-6 border-t border-gray-200">
+                    <div className="grid grid-cols-3 gap-4">
+                      <div className="bg-green-50 p-3 rounded-lg text-center">
+                        <p className="text-xs text-green-600 font-medium">Receita</p>
+                        <p className="text-lg font-bold text-green-700">
+                          R$ {calcularFinancas(modalDespesa).receita.toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="bg-red-50 p-3 rounded-lg text-center">
+                        <p className="text-xs text-red-600 font-medium">Despesas</p>
+                        <p className="text-lg font-bold text-red-700">
+                          R$ {calcularFinancas(modalDespesa).totalDespesas.toFixed(2)}
+                        </p>
+                      </div>
+                      <div className={`p-3 rounded-lg text-center ${
+                        calcularFinancas(modalDespesa).saldo >= 0 ? 'bg-blue-50' : 'bg-orange-50'
+                      }`}>
+                        <p className={`text-xs font-medium ${
+                          calcularFinancas(modalDespesa).saldo >= 0 ? 'text-blue-600' : 'text-orange-600'
+                        }`}>Saldo</p>
+                        <p className={`text-lg font-bold ${
+                          calcularFinancas(modalDespesa).saldo >= 0 ? 'text-blue-700' : 'text-orange-700'
+                        }`}>
+                          R$ {calcularFinancas(modalDespesa).saldo.toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    ReactDOM.render(<PaymentTracker2026 />, document.getElementById('root'));
+  </script>
+</body>
+</html>green-50 p-3 rounded-lg">
+                                <p className="text-green-600 font-medium">Pagos</p>
+                                <p className="text-2xl font-bold text-green-700">{r.pagos}</p>
+                                <p className="text-green-600">R$ {r.totalPago.toFixed(2)}</p>
+                              </div>
+                              <div className="bg-
